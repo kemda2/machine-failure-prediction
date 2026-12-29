@@ -1,2 +1,49 @@
-# machine-failure-prediction
-Predicting machine failures from sensor data with LightGBM (AI4I 2020 dataset)
+# Machine Failure Prediction
+
+Predicting machine failures from sensor data with LightGBM (AI4I 2020 dataset).
+
+Unplanned machine failures stop production and create quality risk. This project estimates the probability of failure from process data, so that maintenance can be planned before a breakdown.
+
+## Results
+
+Baseline LightGBM on a stratified 20% hold-out set:
+
+| Metric | Score | Random baseline |
+|---|---|---|
+| ROC-AUC | 0.9724 | 0.50 |
+| PR-AUC | 0.8454 | 0.034 |
+
+Only about 3.4% of the records are failures, so PR-AUC is the more informative metric here.
+
+## Data
+
+[AI4I 2020 Predictive Maintenance Dataset](https://archive.ics.uci.edu/dataset/601/ai4i+2020+predictive+maintenance+dataset), UCI Machine Learning Repository (CC BY 4.0). It has 10,000 records and is downloaded automatically by the training script.
+
+Features: product type, air temperature, process temperature, rotational speed, torque and tool wear.
+
+### Avoiding target leakage
+
+The dataset also contains five failure-mode columns (`TWF`, `HDF`, `PWF`, `OSF`, `RNF`). They describe the failure itself and would not be known in advance, so they are not used as features.
+
+## How to run
+
+```bash
+pip install -r requirements.txt
+python src/train.py
+```
+
+The script prints the metrics and saves the model to `models/model.joblib`.
+
+## Limitations
+
+- The data is synthetic, so real production data would likely be noisier and harder to predict.
+- The hold-out set contains only about 68 failures, so scores may vary between splits.
+
+## Roadmap
+
+- [x] Baseline model
+- [ ] Cross-validation and tests
+- [ ] Prediction API with FastAPI
+- [ ] Docker image
+- [ ] Cloud deployment
+- [ ] Drift monitoring
