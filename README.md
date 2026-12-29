@@ -1,8 +1,17 @@
 # Machine Failure Prediction
 
-Predicting machine failures from sensor data with LightGBM (AI4I 2020 dataset), served through a FastAPI prediction service.
+Predicting machine failures from sensor data with LightGBM (AI4I 2020 dataset), served through a FastAPI prediction service and packaged with Docker.
 
 Unplanned machine failures stop production and create quality risk. This project estimates the probability of failure from process data, so that maintenance can be planned before a breakdown.
+
+## Quick start
+
+```bash
+docker build -t machine-failure-api .
+docker run --rm -p 8000:8000 machine-failure-api
+```
+
+Then open `http://127.0.0.1:8000/docs` to try the API in the browser. The build downloads the data and trains the model, so it needs an internet connection.
 
 ## Results
 
@@ -14,48 +23,6 @@ LightGBM, 5-fold stratified cross-validation (mean ± standard deviation across 
 | PR-AUC | 0.8213 ± 0.0359 | 0.034 |
 
 Only about 3.4% of the records are failures, so PR-AUC is the more informative metric here. It ranges from 0.773 to 0.864 across folds, so small differences between models should not be over-interpreted.
-
-## Data
-
-[AI4I 2020 Predictive Maintenance Dataset](https://archive.ics.uci.edu/dataset/601/ai4i+2020+predictive+maintenance+dataset), UCI Machine Learning Repository (CC BY 4.0). It has 10,000 records and is downloaded automatically by the training script.
-
-Features: product type, air temperature, process temperature, rotational speed, torque and tool wear.
-
-### Avoiding target leakage
-
-The dataset also contains five failure-mode columns (`TWF`, `HDF`, `PWF`, `OSF`, `RNF`). They describe the failure itself and would not be known in advance, so they are not used as features. An automated test checks that they never reach the model.
-
-## Project structure
-
-```
-src/train.py          Data preparation, cross-validation and training
-src/api.py            Prediction API
-tests/                Automated tests for training and API
-requirements.txt      Dependencies
-```
-
-## How to run
-
-Install the dependencies and train the model:
-
-```bash
-pip install -r requirements.txt
-python src/train.py
-```
-
-Start the API:
-
-```bash
-uvicorn api:app --app-dir src
-```
-
-Interactive documentation is then available at `http://127.0.0.1:8000/docs`.
-
-Run the tests:
-
-```bash
-pytest -q
-```
 
 ## API example
 
@@ -73,17 +40,52 @@ With lower torque (40 Nm) and a less worn tool (50 min), the predicted probabili
 
 Inputs are validated before they reach the model. For example, a temperature sent in Celsius instead of Kelvin is rejected with a 422 error instead of silently producing a wrong prediction.
 
+## Data
+
+[AI4I 2020 Predictive Maintenance Dataset](https://archive.ics.uci.edu/dataset/601/ai4i+2020+predictive+maintenance+dataset), UCI Machine Learning Repository (CC BY 4.0). It has 10,000 records and is downloaded automatically by the training script.
+
+Features: product type, air temperature, process temperature, rotational speed, torque and tool wear.
+
+### Avoiding target leakage
+
+The dataset also contains five failure-mode columns (`TWF`, `HDF`, `PWF`, `OSF`, `RNF`). They describe the failure itself and would not be known in advance, so they are not used as features. An automated test checks that they never reach the model.
+
+## Project structure
+
+```
+src/train.py          Data preparation, cross-validation and training
+src/api.py            Prediction API
+tests/                Automated tests for training and API
+Dockerfile            Builds the service with a trained model
+requirements.txt      Dependencies
+```
+
+## Running without Docker
+
+```bash
+pip install -r requirements.txt
+python src/train.py
+uvicorn api:app --app-dir src
+```
+
+Run the tests:
+
+```bash
+pytest -q
+```
+
 ## Limitations
 
 - The data is synthetic, so real production data would likely be noisier and harder to predict.
 - Each fold contains only about 68 failures, which explains much of the variation in PR-AUC.
 - The predicted probabilities have not been calibrated, so they are best used to rank risk.
+- Range checks catch large input errors, but not plausible values in the wrong unit, such as torque sent in lb-ft instead of Nm.
 
 ## Roadmap
 
 - [x] Baseline model
 - [x] Cross-validation and tests
 - [x] Prediction API with FastAPI
-- [ ] Docker image
+- [x] Docker image
 - [ ] Cloud deployment
 - [ ] Drift monitoring
