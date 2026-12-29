@@ -60,3 +60,8 @@ def test_missing_field_is_rejected(client):
     reading = {k: v for k, v in VALID_READING.items() if k != "torque"}
     response = client.post("/predict", json=reading)
     assert response.status_code == 422
+
+def test_home_redirects_to_docs(client):
+    response = client.get("/", follow_redirects=False)
+    assert response.status_code == 307
+    assert response.headers["location"] == "/docs"

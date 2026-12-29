@@ -4,6 +4,7 @@ from typing import Literal
 import joblib
 import pandas as pd
 from fastapi import FastAPI
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
 from train import MODEL_PATH, prepare_features
@@ -34,6 +35,12 @@ async def lifespan(app):
 
 
 app = FastAPI(title="Machine Failure Prediction API", lifespan=lifespan)
+
+
+@app.get("/", include_in_schema=False)
+def home():
+    """Send visitors to the interactive documentation."""
+    return RedirectResponse("/docs")
 
 
 @app.get("/health")
