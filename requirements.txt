@@ -3,3 +3,4 @@ scikit-learn
 lightgbm
 ucimlrepo
 joblib
+pytest
