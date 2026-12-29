@@ -1,17 +1,10 @@
 # Machine Failure Prediction
 
-Predicting machine failures from sensor data with LightGBM (AI4I 2020 dataset), served through a FastAPI prediction service and packaged with Docker.
+Predicting machine failures from sensor data with LightGBM (AI4I 2020 dataset), served through a FastAPI prediction service, packaged with Docker and deployed on Render.
+
+**[Live demo](https://machine-failure-prediction-chmp.onrender.com)** – open `POST /predict`, click **Try it out**, then **Execute**. The demo runs on a free instance that sleeps when idle, so the first request can take a minute or more.
 
 Unplanned machine failures stop production and create quality risk. This project estimates the probability of failure from process data, so that maintenance can be planned before a breakdown.
-
-## Quick start
-
-```bash
-docker build -t machine-failure-api .
-docker run --rm -p 8000:8000 machine-failure-api
-```
-
-Then open `http://127.0.0.1:8000/docs` to try the API in the browser. The build downloads the data and trains the model, so it needs an internet connection.
 
 ## Results
 
@@ -27,7 +20,7 @@ Only about 3.4% of the records are failures, so PR-AUC is the more informative m
 ## API example
 
 ```bash
-curl -X POST http://127.0.0.1:8000/predict \
+curl -X POST https://machine-failure-prediction-chmp.onrender.com/predict \
   -H "Content-Type: application/json" \
   -d '{"type": "L", "air_temperature": 300, "process_temperature": 310, "rotational_speed": 1400, "torque": 55, "tool_wear": 210}'
 ```
@@ -39,6 +32,33 @@ curl -X POST http://127.0.0.1:8000/predict \
 With lower torque (40 Nm) and a less worn tool (50 min), the predicted probability drops to 0.0011.
 
 Inputs are validated before they reach the model. For example, a temperature sent in Celsius instead of Kelvin is rejected with a 422 error instead of silently producing a wrong prediction.
+
+## Run it locally
+
+With Docker:
+
+```bash
+docker build -t machine-failure-api .
+docker run --rm -p 8000:8000 machine-failure-api
+```
+
+The build downloads the data and trains the model, so it needs an internet connection.
+
+Without Docker:
+
+```bash
+pip install -r requirements.txt
+python src/train.py
+uvicorn api:app --app-dir src
+```
+
+In both cases, open `http://127.0.0.1:8000` to try the API in the browser.
+
+Run the tests:
+
+```bash
+pytest -q
+```
 
 ## Data
 
@@ -60,20 +80,6 @@ Dockerfile            Builds the service with a trained model
 requirements.txt      Dependencies
 ```
 
-## Running without Docker
-
-```bash
-pip install -r requirements.txt
-python src/train.py
-uvicorn api:app --app-dir src
-```
-
-Run the tests:
-
-```bash
-pytest -q
-```
-
 ## Limitations
 
 - The data is synthetic, so real production data would likely be noisier and harder to predict.
@@ -87,5 +93,5 @@ pytest -q
 - [x] Cross-validation and tests
 - [x] Prediction API with FastAPI
 - [x] Docker image
-- [ ] Cloud deployment
+- [x] Cloud deployment
 - [ ] Drift monitoring
