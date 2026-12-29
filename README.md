@@ -6,14 +6,14 @@ Unplanned machine failures stop production and create quality risk. This project
 
 ## Results
 
-Baseline LightGBM on a stratified 20% hold-out set:
+LightGBM, 5-fold stratified cross-validation (mean ± standard deviation across folds):
 
 | Metric | Score | Random baseline |
 |---|---|---|
-| ROC-AUC | 0.9724 | 0.50 |
-| PR-AUC | 0.8454 | 0.034 |
+| ROC-AUC | 0.9789 ± 0.0044 | 0.50 |
+| PR-AUC | 0.8213 ± 0.0359 | 0.034 |
 
-Only about 3.4% of the records are failures, so PR-AUC is the more informative metric here.
+Only about 3.4% of the records are failures, so PR-AUC is the more informative metric here. It ranges from 0.773 to 0.864 across folds, so small differences between models should not be over-interpreted.
 
 ## Data
 
@@ -23,7 +23,15 @@ Features: product type, air temperature, process temperature, rotational speed, 
 
 ### Avoiding target leakage
 
-The dataset also contains five failure-mode columns (`TWF`, `HDF`, `PWF`, `OSF`, `RNF`). They describe the failure itself and would not be known in advance, so they are not used as features.
+The dataset also contains five failure-mode columns (`TWF`, `HDF`, `PWF`, `OSF`, `RNF`). They describe the failure itself and would not be known in advance, so they are not used as features. An automated test checks that they never reach the model.
+
+## Project structure
+
+```
+src/train.py          Data preparation, cross-validation and training
+tests/test_train.py   Automated tests
+requirements.txt      Dependencies
+```
 
 ## How to run
 
@@ -32,17 +40,23 @@ pip install -r requirements.txt
 python src/train.py
 ```
 
-The script prints the metrics and saves the model to `models/model.joblib`.
+The script prints the cross-validation scores, trains the final model on all data and saves it to `models/model.joblib`.
+
+Run the tests:
+
+```bash
+pytest -q
+```
 
 ## Limitations
 
 - The data is synthetic, so real production data would likely be noisier and harder to predict.
-- The hold-out set contains only about 68 failures, so scores may vary between splits.
+- Each fold contains only about 68 failures, which explains much of the variation in PR-AUC.
 
 ## Roadmap
 
 - [x] Baseline model
-- [ ] Cross-validation and tests
+- [x] Cross-validation and tests
 - [ ] Prediction API with FastAPI
 - [ ] Docker image
 - [ ] Cloud deployment
