@@ -6,6 +6,8 @@ Predicting machine failures from sensor data with LightGBM (AI4I 2020 dataset), 
 
 Unplanned machine failures stop production and create quality risk. This project estimates the probability of failure from process data, so that maintenance can be planned before a breakdown.
 
+![A prediction request in the interactive API documentation, returning a failure probability of 0.8806](docs/api-demo.png)
+
 ## Results
 
 LightGBM, 5-fold stratified cross-validation (mean ± standard deviation across folds):
@@ -76,6 +78,7 @@ The dataset also contains five failure-mode columns (`TWF`, `HDF`, `PWF`, `OSF`,
 src/train.py          Data preparation, cross-validation and training
 src/api.py            Prediction API
 tests/                Automated tests for training and API
+docs/                 Images used in this README
 Dockerfile            Builds the service with a trained model
 requirements.txt      Dependencies
 ```
