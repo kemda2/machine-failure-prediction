@@ -7,6 +7,9 @@ RUN apt-get update \
 
 WORKDIR /app
 
+# Small cloud instances have a limited CPU share, so use a single thread
+ENV LOKY_MAX_CPU_COUNT=1
+
 # Installed before the code, so this layer is cached when only the code changes
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
