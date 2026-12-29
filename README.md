@@ -1,6 +1,6 @@
 # Machine Failure Prediction
 
-Predicting machine failures from sensor data with LightGBM (AI4I 2020 dataset).
+Predicting machine failures from sensor data with LightGBM (AI4I 2020 dataset), served through a FastAPI prediction service.
 
 Unplanned machine failures stop production and create quality risk. This project estimates the probability of failure from process data, so that maintenance can be planned before a breakdown.
 
@@ -29,18 +29,27 @@ The dataset also contains five failure-mode columns (`TWF`, `HDF`, `PWF`, `OSF`,
 
 ```
 src/train.py          Data preparation, cross-validation and training
-tests/test_train.py   Automated tests
+src/api.py            Prediction API
+tests/                Automated tests for training and API
 requirements.txt      Dependencies
 ```
 
 ## How to run
+
+Install the dependencies and train the model:
 
 ```bash
 pip install -r requirements.txt
 python src/train.py
 ```
 
-The script prints the cross-validation scores, trains the final model on all data and saves it to `models/model.joblib`.
+Start the API:
+
+```bash
+uvicorn api:app --app-dir src
+```
+
+Interactive documentation is then available at `http://127.0.0.1:8000/docs`.
 
 Run the tests:
 
@@ -48,16 +57,33 @@ Run the tests:
 pytest -q
 ```
 
+## API example
+
+```bash
+curl -X POST http://127.0.0.1:8000/predict \
+  -H "Content-Type: application/json" \
+  -d '{"type": "L", "air_temperature": 300, "process_temperature": 310, "rotational_speed": 1400, "torque": 55, "tool_wear": 210}'
+```
+
+```json
+{"failure_probability": 0.8806}
+```
+
+With lower torque (40 Nm) and a less worn tool (50 min), the predicted probability drops to 0.0011.
+
+Inputs are validated before they reach the model. For example, a temperature sent in Celsius instead of Kelvin is rejected with a 422 error instead of silently producing a wrong prediction.
+
 ## Limitations
 
 - The data is synthetic, so real production data would likely be noisier and harder to predict.
 - Each fold contains only about 68 failures, which explains much of the variation in PR-AUC.
+- The predicted probabilities have not been calibrated, so they are best used to rank risk.
 
 ## Roadmap
 
 - [x] Baseline model
 - [x] Cross-validation and tests
-- [ ] Prediction API with FastAPI
+- [x] Prediction API with FastAPI
 - [ ] Docker image
 - [ ] Cloud deployment
 - [ ] Drift monitoring
